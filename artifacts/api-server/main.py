@@ -6,7 +6,7 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import health, users, subjects, quizzes, quiz_results, learning_gaps, chat, progress, dashboard, teacher
+from app.routers import health, users, subjects, quizzes, quiz_results, learning_gaps, chat, progress, dashboard, teacher, flashcards
 
 app = FastAPI(
     title="StudyGap AI API",
@@ -36,6 +36,7 @@ app.include_router(chat.router, prefix="/api")
 app.include_router(progress.router, prefix="/api")
 app.include_router(dashboard.router, prefix="/api")
 app.include_router(teacher.router, prefix="/api")
+app.include_router(flashcards.router, prefix="/api")
 
 
 @app.get("/")

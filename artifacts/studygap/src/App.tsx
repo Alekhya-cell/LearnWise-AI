@@ -24,6 +24,7 @@ import ProgressPage from "@/pages/ProgressPage";
 import TeacherDashboard from "@/pages/TeacherDashboard";
 import StudentsPage from "@/pages/StudentsPage";
 import AnalyticsPage from "@/pages/AnalyticsPage";
+import FlashcardsPage from "@/pages/FlashcardsPage";
 
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY as string;
 
@@ -86,6 +87,7 @@ function AppRouter() {
         <Route path="/gaps" component={LearningGapsPage} />
         <Route path="/chat" component={ChatPage} />
         <Route path="/progress" component={ProgressPage} />
+        <Route path="/flashcards" component={FlashcardsPage} />
         <Route path="/teacher" component={TeacherDashboard} />
         <Route path="/teacher/students" component={StudentsPage} />
         <Route path="/teacher/analytics" component={AnalyticsPage} />

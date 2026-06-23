@@ -1,4 +1,4 @@
-"""OpenAI integration for study gap detection and chatbot tutor."""
+"""OpenAI integration for study gap detection, quiz generation, chat, and flashcards."""
 import os
 import json
 from typing import Optional
@@ -8,7 +8,6 @@ _client: Optional[OpenAI] = None
 
 
 def get_client() -> OpenAI:
-    """Get or create OpenAI client."""
     global _client
     if _client is None:
         api_key = os.environ.get("OPENAI_API_KEY")
@@ -25,21 +24,13 @@ def analyze_quiz_results(
     answers: list[int],
     score: float,
 ) -> tuple[list[str], str]:
-    """
-    Analyze quiz results to detect weak concepts.
-    Returns (weak_concepts, ai_analysis).
-    """
     client = get_client()
-
-    # Build question-answer summary
     qa_summary = []
-    for i, (q, ans) in enumerate(zip(questions, answers)):
-        correct = q["correct_answer"]
-        is_correct = ans == correct
+    for q, ans in zip(questions, answers):
         qa_summary.append({
             "question": q["text"][:100],
             "concept": q.get("concept", "Unknown"),
-            "correct": is_correct,
+            "correct": ans == q["correct_answer"],
             "difficulty": q.get("difficulty", "medium"),
         })
 
@@ -52,18 +43,13 @@ Score: {score:.1f}%
 Questions answered:
 {json.dumps(qa_summary, indent=2)}
 
-Analyze this student's performance and:
-1. Identify weak concepts (concepts they got wrong)
-2. Provide a brief, encouraging analysis (2-3 sentences)
+Identify weak concepts (got wrong) and provide a brief encouraging 2-3 sentence analysis.
 
 Respond with JSON:
-{{
-  "weak_concepts": ["concept1", "concept2"],
-  "analysis": "Your 2-3 sentence analysis here"
-}}"""
+{{"weak_concepts": ["concept1", "concept2"], "analysis": "Your analysis here"}}"""
 
     try:
-        response = client.chat.completions.create(
+        response = get_client().chat.completions.create(
             model="gpt-4o-mini",
             messages=[{"role": "user", "content": prompt}],
             response_format={"type": "json_object"},
@@ -71,20 +57,13 @@ Respond with JSON:
         )
         result = json.loads(response.choices[0].message.content)
         return result.get("weak_concepts", []), result.get("analysis", "")
-    except Exception as e:
-        # Fallback: detect weak concepts from wrong answers
+    except Exception:
         weak = [q["concept"] for q, a in zip(questions, answers)
                 if a != q["correct_answer"] and q.get("concept")]
         return list(set(weak)), f"Score: {score:.1f}%. Keep practicing to improve!"
 
 
-def generate_gap_report(
-    student_name: str,
-    gaps_data: list[dict],
-) -> str:
-    """Generate a comprehensive gap analysis summary."""
-    client = get_client()
-
+def generate_gap_report(student_name: str, gaps_data: list[dict]) -> str:
     prompt = f"""You are an educational AI creating a learning gap report.
 
 Student: {student_name}
@@ -95,7 +74,7 @@ Write a concise, encouraging 2-3 sentence summary of the student's learning gaps
 and key recommendations for improvement. Be specific to the subjects and concepts mentioned."""
 
     try:
-        response = client.chat.completions.create(
+        response = get_client().chat.completions.create(
             model="gpt-4o-mini",
             messages=[{"role": "user", "content": prompt}],
             max_tokens=300,
@@ -112,9 +91,6 @@ def generate_quiz_questions(
     count: int,
     weak_concepts: list[str] = None,
 ) -> list[dict]:
-    """Generate quiz questions using OpenAI."""
-    client = get_client()
-
     focus = ""
     if weak_concepts:
         focus = f"\nFocus especially on these weak concepts: {', '.join(weak_concepts[:5])}"
@@ -122,7 +98,7 @@ def generate_quiz_questions(
     prompt = f"""Generate {count} multiple-choice quiz questions about {topic} in {subject}.
 Difficulty: {difficulty}{focus}
 
-Return JSON with this exact structure:
+Return JSON:
 {{
   "questions": [
     {{
@@ -136,10 +112,10 @@ Return JSON with this exact structure:
   ]
 }}
 
-correct_answer is the 0-based index of the correct option. Make questions educational and clear."""
+correct_answer is the 0-based index of the correct option."""
 
     try:
-        response = client.chat.completions.create(
+        response = get_client().chat.completions.create(
             model="gpt-4o-mini",
             messages=[{"role": "user", "content": prompt}],
             response_format={"type": "json_object"},
@@ -157,33 +133,70 @@ def get_chat_response(
     subject_context: Optional[str],
     student_gaps: list[str] = None,
 ) -> str:
-    """Get AI tutor response for student chat."""
-    client = get_client()
-
     system_prompt = """You are StudyGap AI, a friendly and knowledgeable educational tutor.
-Your role is to help students understand concepts, answer questions, and guide their learning.
+Help students understand concepts, answer questions, and guide their learning.
 Be encouraging, clear, and pedagogical. Use examples when helpful. Keep responses concise (2-4 paragraphs max)."""
 
     if subject_context:
         system_prompt += f"\nCurrent subject context: {subject_context}"
-
     if student_gaps:
-        system_prompt += f"\nThis student has learning gaps in: {', '.join(student_gaps[:5])}. Try to address these when relevant."
+        system_prompt += f"\nThis student has learning gaps in: {', '.join(student_gaps[:5])}. Address these when relevant."
 
     messages = [{"role": "system", "content": system_prompt}]
-
-    # Add recent history (last 10 messages)
     for msg in chat_history[-10:]:
         messages.append({"role": msg["role"], "content": msg["content"]})
-
     messages.append({"role": "user", "content": user_message})
 
     try:
-        response = client.chat.completions.create(
+        response = get_client().chat.completions.create(
             model="gpt-4o-mini",
             messages=messages,
             max_tokens=800,
         )
         return response.choices[0].message.content.strip()
     except Exception as e:
-        return f"I'm having trouble connecting right now. Please try again in a moment. (Error: {e})"
+        return f"I'm having trouble connecting right now. Please try again in a moment."
+
+
+def generate_flashcards(
+    subject: str,
+    concepts: list[str],
+    count: int,
+) -> list[dict]:
+    """Generate flashcards targeting specific weak concepts."""
+    prompt = f"""Generate {count} educational flashcards for a student reviewing weak concepts.
+
+Subject: {subject}
+Weak concepts to target: {', '.join(concepts)}
+
+Create cards that directly address these concepts. Mix question types:
+- Definition cards ("What is X?")
+- Application cards ("How is X used when...?")
+- Comparison cards ("What's the difference between X and Y?")
+- Example cards ("Give an example of X")
+
+Return JSON:
+{{
+  "cards": [
+    {{
+      "front": "Question or prompt on the front of the card",
+      "back": "Clear, concise answer on the back (2-4 sentences max)",
+      "concept": "Which concept this card targets",
+      "difficulty": "easy|medium|hard"
+    }}
+  ]
+}}
+
+Make the front side a clear question/prompt. Make the back side educational and easy to memorize."""
+
+    try:
+        response = get_client().chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[{"role": "user", "content": prompt}],
+            response_format={"type": "json_object"},
+            max_tokens=3000,
+        )
+        result = json.loads(response.choices[0].message.content)
+        return result.get("cards", [])
+    except Exception as e:
+        raise RuntimeError(f"Failed to generate flashcards: {e}")

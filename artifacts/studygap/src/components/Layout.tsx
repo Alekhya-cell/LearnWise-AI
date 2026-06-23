@@ -2,7 +2,7 @@ import { useUser, UserButton, SignOutButton } from "@clerk/clerk-react";
 import { Link, useLocation } from "wouter";
 import {
   BookOpen, LayoutDashboard, Brain, MessageSquare,
-  TrendingUp, ClipboardList, Users, BarChart3, Menu, X
+  TrendingUp, ClipboardList, Users, BarChart3, Menu, Layers
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,7 @@ interface LayoutProps {
 const studentNav = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
   { href: "/quizzes", icon: ClipboardList, label: "Quizzes" },
+  { href: "/flashcards", icon: Layers, label: "Flashcards" },
   { href: "/gaps", icon: Brain, label: "Learning Gaps" },
   { href: "/chat", icon: MessageSquare, label: "AI Tutor" },
   { href: "/progress", icon: TrendingUp, label: "Progress" },
