@@ -84,6 +84,15 @@ and key recommendations for improvement. Be specific to the subjects and concept
         return "Analysis complete. Focus on practicing the identified weak concepts regularly."
 
 
+CODING_SUBJECTS = {
+    "data structures & algorithms", "object-oriented programming",
+    "database management systems", "operating systems", "computer networks",
+    "c programming", "python programming", "java programming",
+    "web development", "software engineering", "discrete mathematics",
+    "computer organization",
+}
+
+
 def generate_quiz_questions(
     subject: str,
     topic: str,
@@ -95,17 +104,39 @@ def generate_quiz_questions(
     if weak_concepts:
         focus = f"\nFocus especially on these weak concepts: {', '.join(weak_concepts[:5])}"
 
-    prompt = f"""Generate {count} multiple-choice quiz questions about {topic} in {subject}.
-Difficulty: {difficulty}{focus}
+    is_coding = subject.lower() in CODING_SUBJECTS
+
+    difficulty_guidance = {
+        "easy": "basic recall, definitions, simple facts",
+        "medium": "application of concepts, moderate reasoning",
+        "hard": "advanced problem-solving, edge cases, tricky scenarios",
+    }.get(difficulty, "application of concepts")
+
+    btech_note = ""
+    if is_coding:
+        btech_note = f"""
+This is a B.Tech / Computer Science subject. Questions should be university-exam level.
+Include code snippets in questions where appropriate (use plain text, e.g. "What is the output of: int x=5; x=x++ + ++x;").
+Test deep understanding, not just definitions. Mix conceptual and output-based questions."""
+
+    prompt = f"""Generate {count} multiple-choice quiz questions about "{topic}" in {subject}.
+Difficulty: {difficulty} ({difficulty_guidance}){btech_note}{focus}
+
+Rules:
+- Each question has exactly 4 options
+- Only one option is correct
+- Explanation should clearly justify the correct answer
+- Concept field names the specific CS concept being tested
+- For coding subjects: include at least 30% code-output or code-tracing questions
 
 Return JSON:
 {{
   "questions": [
     {{
-      "text": "Question text here?",
+      "text": "Question text (can include code snippet if relevant)",
       "options": ["Option A", "Option B", "Option C", "Option D"],
       "correct_answer": 0,
-      "explanation": "Why this answer is correct",
+      "explanation": "Clear explanation of why this answer is correct",
       "concept": "Specific concept being tested",
       "difficulty": "{difficulty}"
     }}
