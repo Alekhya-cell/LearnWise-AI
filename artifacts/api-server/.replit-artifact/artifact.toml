@@ -10,18 +10,15 @@ name = "API Server"
 paths = ["/api"]
 
 [services.development]
-run = "bash artifacts/api-server/start.sh"
+run = "bash /home/runner/workspace/artifacts/api-server/start.sh"
 
 [services.production]
 
 [services.production.build]
-args = ["bash", "-c", "echo 'Python FastAPI - no build step needed'"]
-
-[services.production.build.env]
-NODE_ENV = "production"
+args = ["bash", "-c", "echo 'no build step'"]
 
 [services.production.run]
-args = ["bash", "artifacts/api-server/start.sh"]
+args = ["bash", "/home/runner/workspace/artifacts/api-server/start.sh"]
 
 [services.production.run.env]
 PORT = "8080"
