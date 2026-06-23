@@ -3,13 +3,31 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: StudyGap AI - Educational Study Gap Detection API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: users
+    description: User profile operations
+  - name: subjects
+    description: Subject operations
+  - name: quizzes
+    description: Quiz operations
+  - name: quiz-results
+    description: Quiz result operations
+  - name: learning-gaps
+    description: Learning gap operations
+  - name: chat
+    description: AI chatbot operations
+  - name: progress
+    description: Progress tracking operations
+  - name: teacher
+    description: Teacher dashboard operations
+  - name: dashboard
+    description: Dashboard statistics
 paths:
   /healthz:
     get:
@@ -24,6 +42,445 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /users/me:
+    get:
+      operationId: getMyProfile
+      tags: [users]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+    put:
+      operationId: updateMyProfile
+      tags: [users]
+      summary: Update current user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserProfileInput"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  /subjects:
+    get:
+      operationId: listSubjects
+      tags: [subjects]
+      summary: List all subjects
+      responses:
+        "200":
+          description: List of subjects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Subject"
+    post:
+      operationId: createSubject
+      tags: [subjects]
+      summary: Create a subject (teacher only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubjectInput"
+      responses:
+        "201":
+          description: Created subject
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subject"
+
+  /quizzes:
+    get:
+      operationId: listQuizzes
+      tags: [quizzes]
+      summary: List quizzes
+      parameters:
+        - in: query
+          name: subjectId
+          schema:
+            type: ["integer", "null"]
+          description: Filter by subject
+        - in: query
+          name: difficulty
+          schema:
+            type: ["string", "null"]
+          description: Filter by difficulty level
+      responses:
+        "200":
+          description: List of quizzes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Quiz"
+    post:
+      operationId: createQuiz
+      tags: [quizzes]
+      summary: Create a quiz (teacher only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuizInput"
+      responses:
+        "201":
+          description: Created quiz
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quiz"
+
+  /quizzes/generate:
+    post:
+      operationId: generateQuiz
+      tags: [quizzes]
+      summary: AI-generate a personalized quiz
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateQuizInput"
+      responses:
+        "201":
+          description: Generated quiz
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quiz"
+
+  /quizzes/{quizId}:
+    get:
+      operationId: getQuiz
+      tags: [quizzes]
+      summary: Get quiz by ID
+      parameters:
+        - in: path
+          name: quizId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Quiz details with questions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizDetail"
+        "404":
+          description: Quiz not found
+    put:
+      operationId: updateQuiz
+      tags: [quizzes]
+      summary: Update quiz (teacher only)
+      parameters:
+        - in: path
+          name: quizId
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuizUpdate"
+      responses:
+        "200":
+          description: Updated quiz
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quiz"
+    delete:
+      operationId: deleteQuiz
+      tags: [quizzes]
+      summary: Delete quiz (teacher only)
+      parameters:
+        - in: path
+          name: quizId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Quiz deleted
+
+  /quizzes/{quizId}/attempt:
+    post:
+      operationId: submitQuizAttempt
+      tags: [quizzes]
+      summary: Submit quiz answers and get results
+      parameters:
+        - in: path
+          name: quizId
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuizAttemptInput"
+      responses:
+        "201":
+          description: Quiz result with AI analysis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizResult"
+
+  /quiz-results:
+    get:
+      operationId: listQuizResults
+      tags: [quiz-results]
+      summary: List quiz results for current user
+      parameters:
+        - in: query
+          name: subjectId
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: List of quiz results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QuizResult"
+
+  /quiz-results/{resultId}:
+    get:
+      operationId: getQuizResult
+      tags: [quiz-results]
+      summary: Get specific quiz result
+      parameters:
+        - in: path
+          name: resultId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Quiz result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizResult"
+
+  /learning-gaps:
+    get:
+      operationId: listLearningGaps
+      tags: [learning-gaps]
+      summary: Get learning gaps for current user
+      parameters:
+        - in: query
+          name: subjectId
+          schema:
+            type: ["integer", "null"]
+        - in: query
+          name: resolved
+          schema:
+            type: ["boolean", "null"]
+      responses:
+        "200":
+          description: Learning gaps
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LearningGap"
+
+  /learning-gaps/analyze:
+    post:
+      operationId: analyzeLearningGaps
+      tags: [learning-gaps]
+      summary: Trigger AI analysis to detect and update learning gaps
+      responses:
+        "200":
+          description: Analysis result with detected gaps
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GapAnalysisResult"
+
+  /learning-gaps/{gapId}/resolve:
+    post:
+      operationId: resolveLearningGap
+      tags: [learning-gaps]
+      summary: Mark a learning gap as resolved
+      parameters:
+        - in: path
+          name: gapId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated gap
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LearningGap"
+
+  /chat/messages:
+    get:
+      operationId: getChatHistory
+      tags: [chat]
+      summary: Get chat history for current user
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Chat messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+    post:
+      operationId: sendChatMessage
+      tags: [chat]
+      summary: Send a message to the AI tutor chatbot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatInput"
+      responses:
+        "201":
+          description: AI response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessage"
+
+  /progress:
+    get:
+      operationId: getProgress
+      tags: [progress]
+      summary: Get progress data for current user
+      parameters:
+        - in: query
+          name: subjectId
+          schema:
+            type: ["integer", "null"]
+        - in: query
+          name: days
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Progress data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProgressData"
+
+  /dashboard/student:
+    get:
+      operationId: getStudentDashboard
+      tags: [dashboard]
+      summary: Get student dashboard statistics
+      responses:
+        "200":
+          description: Student dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentDashboard"
+
+  /dashboard/teacher:
+    get:
+      operationId: getTeacherDashboard
+      tags: [dashboard]
+      summary: Get teacher dashboard statistics
+      responses:
+        "200":
+          description: Teacher dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeacherDashboard"
+
+  /teacher/students:
+    get:
+      operationId: listStudents
+      tags: [teacher]
+      summary: List all students (teacher only)
+      responses:
+        "200":
+          description: List of students with basic stats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StudentSummary"
+
+  /teacher/students/{studentId}:
+    get:
+      operationId: getStudentDetail
+      tags: [teacher]
+      summary: Get detailed stats for a specific student
+      parameters:
+        - in: path
+          name: studentId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Student detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentDetail"
+
+  /teacher/analytics:
+    get:
+      operationId: getClassAnalytics
+      tags: [teacher]
+      summary: Get class-wide analytics
+      parameters:
+        - in: query
+          name: subjectId
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Class analytics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClassAnalytics"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +491,701 @@ components:
       required:
         - status
 
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        clerkId:
+          type: string
+        email:
+          type: string
+        firstName:
+          type: ["string", "null"]
+        lastName:
+          type: ["string", "null"]
+        role:
+          type: string
+          enum: [student, teacher]
+        grade:
+          type: ["string", "null"]
+        school:
+          type: ["string", "null"]
+        avatarUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - clerkId
+        - email
+        - role
+        - createdAt
+
+    UserProfileInput:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        role:
+          type: string
+          enum: [student, teacher]
+        grade:
+          type: string
+        school:
+          type: string
+
+    Subject:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        icon:
+          type: ["string", "null"]
+        color:
+          type: ["string", "null"]
+      required:
+        - id
+        - name
+
+    SubjectInput:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        icon:
+          type: string
+        color:
+          type: string
+      required:
+        - name
+
+    Question:
+      type: object
+      properties:
+        id:
+          type: integer
+        text:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correctAnswer:
+          type: integer
+        explanation:
+          type: ["string", "null"]
+        concept:
+          type: ["string", "null"]
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+      required:
+        - id
+        - text
+        - options
+        - correctAnswer
+        - difficulty
+
+    Quiz:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        subjectId:
+          type: integer
+        subjectName:
+          type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        questionCount:
+          type: integer
+        timeLimit:
+          type: ["integer", "null"]
+        isAiGenerated:
+          type: boolean
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - subjectId
+        - subjectName
+        - difficulty
+        - questionCount
+        - isAiGenerated
+        - createdAt
+
+    QuizDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: ["string", "null"]
+        subjectId:
+          type: integer
+        subjectName:
+          type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        timeLimit:
+          type: ["integer", "null"]
+        isAiGenerated:
+          type: boolean
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Question"
+        createdAt:
+          type: string
+      required:
+        - id
+        - title
+        - subjectId
+        - subjectName
+        - difficulty
+        - questions
+        - isAiGenerated
+        - createdAt
+
+    QuizInput:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        subjectId:
+          type: integer
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        timeLimit:
+          type: integer
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuestionInput"
+      required:
+        - title
+        - subjectId
+        - difficulty
+        - questions
+
+    QuizUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        timeLimit:
+          type: integer
+
+    QuestionInput:
+      type: object
+      properties:
+        text:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correctAnswer:
+          type: integer
+        explanation:
+          type: string
+        concept:
+          type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+      required:
+        - text
+        - options
+        - correctAnswer
+        - difficulty
+
+    GenerateQuizInput:
+      type: object
+      properties:
+        subjectId:
+          type: integer
+        topic:
+          type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        questionCount:
+          type: integer
+        focusOnGaps:
+          type: boolean
+      required:
+        - subjectId
+        - topic
+        - difficulty
+
+    QuizAttemptInput:
+      type: object
+      properties:
+        answers:
+          type: array
+          items:
+            type: integer
+        timeTaken:
+          type: ["integer", "null"]
+      required:
+        - answers
+
+    QuizResult:
+      type: object
+      properties:
+        id:
+          type: integer
+        quizId:
+          type: integer
+        quizTitle:
+          type: string
+        subjectName:
+          type: string
+        score:
+          type: number
+        totalQuestions:
+          type: integer
+        correctAnswers:
+          type: integer
+        timeTaken:
+          type: ["integer", "null"]
+        answers:
+          type: array
+          items:
+            type: integer
+        weakConcepts:
+          type: array
+          items:
+            type: string
+        aiAnalysis:
+          type: ["string", "null"]
+        completedAt:
+          type: string
+      required:
+        - id
+        - quizId
+        - quizTitle
+        - subjectName
+        - score
+        - totalQuestions
+        - correctAnswers
+        - answers
+        - weakConcepts
+        - completedAt
+
+    LearningGap:
+      type: object
+      properties:
+        id:
+          type: integer
+        subjectId:
+          type: integer
+        subjectName:
+          type: string
+        concept:
+          type: string
+        severity:
+          type: string
+          enum: [low, medium, high]
+        description:
+          type: ["string", "null"]
+        recommendations:
+          type: array
+          items:
+            type: string
+        occurrences:
+          type: integer
+        resolved:
+          type: boolean
+        detectedAt:
+          type: string
+      required:
+        - id
+        - subjectId
+        - subjectName
+        - concept
+        - severity
+        - occurrences
+        - recommendations
+        - resolved
+        - detectedAt
+
+    GapAnalysisResult:
+      type: object
+      properties:
+        totalGaps:
+          type: integer
+        newGaps:
+          type: integer
+        resolvedGaps:
+          type: integer
+        gaps:
+          type: array
+          items:
+            $ref: "#/components/schemas/LearningGap"
+        summary:
+          type: string
+      required:
+        - totalGaps
+        - newGaps
+        - resolvedGaps
+        - gaps
+        - summary
+
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+        subjectContext:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - role
+        - content
+        - createdAt
+
+    ChatInput:
+      type: object
+      properties:
+        message:
+          type: string
+        subjectContext:
+          type: ["string", "null"]
+      required:
+        - message
+
+    ProgressEntry:
+      type: object
+      properties:
+        date:
+          type: string
+        score:
+          type: number
+        quizCount:
+          type: integer
+        subjectId:
+          type: ["integer", "null"]
+        subjectName:
+          type: ["string", "null"]
+      required:
+        - date
+        - score
+        - quizCount
+
+    ProgressData:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProgressEntry"
+        averageScore:
+          type: number
+        totalQuizzes:
+          type: integer
+        improvement:
+          type: number
+        streak:
+          type: integer
+      required:
+        - entries
+        - averageScore
+        - totalQuizzes
+        - improvement
+        - streak
+
+    StudentDashboard:
+      type: object
+      properties:
+        totalQuizzes:
+          type: integer
+        averageScore:
+          type: number
+        activeGaps:
+          type: integer
+        streak:
+          type: integer
+        recentResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizResult"
+        topGaps:
+          type: array
+          items:
+            $ref: "#/components/schemas/LearningGap"
+        subjectProgress:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubjectProgress"
+        weeklyProgress:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProgressEntry"
+      required:
+        - totalQuizzes
+        - averageScore
+        - activeGaps
+        - streak
+        - recentResults
+        - topGaps
+        - subjectProgress
+        - weeklyProgress
+
+    SubjectProgress:
+      type: object
+      properties:
+        subjectId:
+          type: integer
+        subjectName:
+          type: string
+        averageScore:
+          type: number
+        quizCount:
+          type: integer
+        gaps:
+          type: integer
+        trend:
+          type: string
+          enum: [up, down, stable]
+      required:
+        - subjectId
+        - subjectName
+        - averageScore
+        - quizCount
+        - gaps
+        - trend
+
+    TeacherDashboard:
+      type: object
+      properties:
+        totalStudents:
+          type: integer
+        totalQuizzes:
+          type: integer
+        classAverageScore:
+          type: number
+        activeGaps:
+          type: integer
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityItem"
+        subjectBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubjectBreakdown"
+        topStudents:
+          type: array
+          items:
+            $ref: "#/components/schemas/StudentSummary"
+        atRiskStudents:
+          type: array
+          items:
+            $ref: "#/components/schemas/StudentSummary"
+      required:
+        - totalStudents
+        - totalQuizzes
+        - classAverageScore
+        - activeGaps
+        - recentActivity
+        - subjectBreakdown
+        - topStudents
+        - atRiskStudents
+
+    ActivityItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        description:
+          type: string
+        studentName:
+          type: ["string", "null"]
+        score:
+          type: ["number", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - type
+        - description
+        - createdAt
+
+    SubjectBreakdown:
+      type: object
+      properties:
+        subjectId:
+          type: integer
+        subjectName:
+          type: string
+        averageScore:
+          type: number
+        studentCount:
+          type: integer
+        quizCount:
+          type: integer
+        gapCount:
+          type: integer
+      required:
+        - subjectId
+        - subjectName
+        - averageScore
+        - studentCount
+        - quizCount
+        - gapCount
+
+    StudentSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        firstName:
+          type: ["string", "null"]
+        lastName:
+          type: ["string", "null"]
+        grade:
+          type: ["string", "null"]
+        averageScore:
+          type: number
+        totalQuizzes:
+          type: integer
+        activeGaps:
+          type: integer
+        lastActive:
+          type: ["string", "null"]
+      required:
+        - id
+        - email
+        - averageScore
+        - totalQuizzes
+        - activeGaps
+
+    StudentDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        firstName:
+          type: ["string", "null"]
+        lastName:
+          type: ["string", "null"]
+        grade:
+          type: ["string", "null"]
+        school:
+          type: ["string", "null"]
+        averageScore:
+          type: number
+        totalQuizzes:
+          type: integer
+        recentResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizResult"
+        learningGaps:
+          type: array
+          items:
+            $ref: "#/components/schemas/LearningGap"
+        progress:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProgressEntry"
+      required:
+        - id
+        - email
+        - averageScore
+        - totalQuizzes
+        - recentResults
+        - learningGaps
+        - progress
+
+    ClassAnalytics:
+      type: object
+      properties:
+        totalStudents:
+          type: integer
+        averageScore:
+          type: number
+        scoreDistribution:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScoreBucket"
+        commonGaps:
+          type: array
+          items:
+            $ref: "#/components/schemas/CommonGap"
+        weeklyTrend:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProgressEntry"
+      required:
+        - totalStudents
+        - averageScore
+        - scoreDistribution
+        - commonGaps
+        - weeklyTrend
+
+    ScoreBucket:
+      type: object
+      properties:
+        range:
+          type: string
+        count:
+          type: integer
+      required:
+        - range
+        - count
+
+    CommonGap:
+      type: object
+      properties:
+        concept:
+          type: string
+        studentCount:
+          type: integer
+        severity:
+          type: string
+      required:
+        - concept
+        - studentCount
+        - severity
