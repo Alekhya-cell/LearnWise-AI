@@ -86,21 +86,16 @@ async def generate_deck_from_gaps(
     if not gap_concepts:
         raise HTTPException(status_code=400, detail="No learning gaps found for this subject. Take a quiz first!")
 
-    # Generate cards via AI
+    # Generate cards from question bank
     try:
         cards_data = generate_flashcards(
             subject=subject["name"],
             concepts=gap_concepts,
             count=card_count,
+            subject_id=subject["id"],
         )
     except RuntimeError as e:
-        err = str(e)
-        if "insufficient_quota" in err or "429" in err:
-            raise HTTPException(
-                status_code=402,
-                detail="OpenAI API quota exceeded. Please top up your OpenAI account at platform.openai.com/account/billing.",
-            )
-        raise HTTPException(status_code=500, detail=f"AI generation failed: {err}")
+        raise HTTPException(status_code=422, detail=str(e))
 
     # Create deck
     deck_name = body.get("name") or f"{subject['name']} — Gap Review"

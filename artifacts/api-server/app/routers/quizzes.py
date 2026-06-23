@@ -85,19 +85,14 @@ async def generate_quiz(
     try:
         questions_data = generate_quiz_questions(
             subject=subject["name"],
-            topic=body["topic"],
+            topic=body.get("topic", ""),
             difficulty=body.get("difficulty", "medium"),
             count=count,
             weak_concepts=weak,
+            subject_id=subject["id"],
         )
     except RuntimeError as e:
-        err = str(e)
-        if "insufficient_quota" in err or "429" in err:
-            raise HTTPException(
-                status_code=402,
-                detail="OpenAI API quota exceeded. Please top up your OpenAI account at platform.openai.com/account/billing and update your OPENAI_API_KEY secret.",
-            )
-        raise HTTPException(status_code=500, detail=f"AI generation failed: {err}")
+        raise HTTPException(status_code=422, detail=str(e))
 
     # Create quiz
     quiz = execute_one(
